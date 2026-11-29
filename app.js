@@ -1,6 +1,7 @@
 // Bildschirm der Aufmaß-App: Baustellen → Etagen → Räume, Skizze, Maßfelder, Wandansicht, Export/Import.
 import * as G from './geo.js';
 import * as Laser from './laser.js';
+import * as K from './konto.js';
 
 const $ = s => document.querySelector(s);
 const app = $('#app');
@@ -24,23 +25,103 @@ einheitKnopf.onclick = () => { einheit = einheit === 'm' ? 'cm' : 'm'; einheitKn
 // ---------- Speicher im Gerät (IndexedDB) ----------
 let db, alle = [];
 const dbAuf = () => new Promise((ok, nein) => {
-  const r = indexedDB.open('aufmass', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('baustellen', { keyPath: 'id' });
+  const r = indexedDB.open('aufmass', 2);
+  r.onupgradeneeded = () => {
+    const n = r.result.objectStoreNames;
+    if (!n.contains('baustellen')) r.result.createObjectStore('baustellen', { keyPath: 'id' });
+    if (!n.contains('zugaenge')) r.result.createObjectStore('zugaenge', { keyPath: 'geraet' }); // Nullura-Konten auf diesem Gerät
+  };
   r.onsuccess = () => ok(r.result);
   r.onerror = () => nein(r.error);
 });
-const tx = (modus, f) => new Promise((ok, nein) => {
-  const t = db.transaction('baustellen', modus), r = f(t.objectStore('baustellen'));
+const tx = (modus, f, store = 'baustellen') => new Promise((ok, nein) => {
+  const t = db.transaction(store, modus), r = f(t.objectStore(store));
   t.oncomplete = () => ok(r.result);
   t.onerror = () => nein(t.error);
 });
 const speichern = b => { b.geaendert = Date.now(); return tx('readwrite', s => s.put(b)).catch(e => alert('Speichern fehlgeschlagen: ' + e)); };
 const entfernen = b => { alle = alle.filter(x => x !== b); return tx('readwrite', s => s.delete(b.id)); };
 
+// ---------- Anmeldung mit dem Nullura-Konto ----------
+// ich = {zugang, schluessel}: angemeldet. Die Anmeldung hält einen Arbeitstag (12 h), dann wieder Passwort.
+let ich = null;
+const ARBEITSTAG = 12 * 3600 * 1000;
+const zugaenge = () => tx('readonly', s => s.getAll(), 'zugaenge');
+const zugangSpeichern = z => tx('readwrite', s => s.put(z), 'zugaenge');
+const gehoertMir = b => b.konto === ich.zugang.konto && b.bereich === ich.zugang.bereich;
+async function laden() {
+  const alles = await tx('readonly', s => s.getAll());
+  for (const b of alles.filter(b => !b.konto)) { // Baustellen von vor der Anmeldung: gehören dem ersten Konto
+    Object.assign(b, { konto: ich.zugang.konto, bereich: ich.zugang.bereich });
+    await tx('readwrite', s => s.put(b));
+  }
+  alle = alles.filter(gehoertMir);
+}
+async function anmelden(z, passwort) {
+  if (K.abgelaufen(z)) return alert('Dieser Zugang ist abgelaufen. Bitte am PC neu verbinden.');
+  const roh = await K.entpacken(z, passwort);
+  if (!roh) return alert('Passwort falsch.');
+  const schluessel = await K.signierSchluessel(roh);
+  const { sitzung, ...zugang } = z;
+  await zugangSpeichern({ ...zugang, sitzung: { schluessel, bis: Date.now() + ARBEITSTAG } });
+  ich = { zugang, schluessel };
+  await laden();
+  geh('');
+  zeigen();
+}
+async function abmelden() {
+  await zugangSpeichern(ich.zugang); // ohne sitzung: beim nächsten Start wieder Passwort
+  ich = null; alle = [];
+  geh('');
+  zeigen();
+}
+async function zugangEinlesen(datei) {
+  if (!datei) return;
+  let z;
+  try { z = JSON.parse(await datei.text()); } catch { return alert('Das ist keine Zugangsdatei.'); }
+  const fehler = K.pruefeZugang(z);
+  if (fehler) return alert(fehler);
+  const pw = prompt(`Passwort von „${z.konto}“ (wie in Nullura am PC):`);
+  if (!pw) return;
+  const alt = (await zugaenge()).filter(a => a.konto === z.konto && a.bereich === z.bereich && a.geraet !== z.geraet);
+  if (!(await K.entpacken(z, pw))) return alert('Passwort falsch.');
+  for (const a of alt) await tx('readwrite', s => s.delete(a.geraet), 'zugaenge'); // neu verbunden: alter Zugang fällt weg, Baustellen bleiben
+  await anmelden(z, pw);
+}
+async function anmeldeSeite() {
+  kopf('Anmelden', false);
+  const liste = await zugaenge();
+  app.innerHTML = liste.length ? `
+    <p class="hinweis">Mit dem Konto von Nullura anmelden (gleicher Name und gleiches Passwort wie am PC).</p>
+    <label class="feld">Konto<select id="wer">${liste.map(z => `<option value="${esc(z.geraet)}">${esc(z.konto)}</option>`).join('')}</select></label>
+    <label class="feld">Passwort<input type="password" id="pw" autocomplete="current-password"></label>
+    <div class="reihe"><button class="haupt breit" id="los">Anmelden</button></div>
+    <div class="reihe"><label class="knopf">Weiteres Konto verbinden…<input type="file" id="zdatei" accept=".json,application/json" hidden></label>
+      <button class="ent" id="zweg">✕ Konto vom Handy entfernen</button></div>` : `
+    <p>Dieses Handy ist noch mit keinem Nullura-Konto verbunden.</p>
+    <p class="hinweis">Am PC in Nullura anmelden → „Handy verbinden (Aufmaß-App)…“. Die Zugangsdatei, die dabei entsteht,
+      aufs Handy schicken (z. B. per Drive oder USB) und hier öffnen. Danach mit dem Passwort vom PC anmelden.
+      Die Aufmaß-App muss für das Konto in der Benutzerverwaltung freigegeben sein.</p>
+    <div class="reihe"><label class="knopf breit">Zugangsdatei öffnen…<input type="file" id="zdatei" accept=".json,application/json" hidden></label></div>`;
+  $('#zdatei').onchange = e => zugangEinlesen(e.target.files[0]);
+  if (!liste.length) return;
+  const gewaehlt = () => liste.find(z => z.geraet === $('#wer').value);
+  const los = () => anmelden(gewaehlt(), $('#pw').value);
+  $('#los').onclick = los;
+  $('#pw').onkeydown = e => { if (e.key === 'Enter') los(); };
+  $('#zweg').onclick = async () => {
+    const z = gewaehlt();
+    if (!confirm(`„${z.konto}“ von diesem Handy entfernen? Die Baustellen bleiben, sind aber erst nach neuem Verbinden wieder sichtbar.`)) return;
+    await tx('readwrite', s => s.delete(z.geraet), 'zugaenge');
+    anmeldeSeite();
+  };
+}
+
 // ---------- Seitenwechsel über die Adresse (#b/id, #r/id/e/r, #w/id/e/r/wand/stelle/teil), damit die Zurück-Taste geht ----------
 const ort = () => location.hash.slice(1).split('/').map(decodeURIComponent);
 const geh = (...teile) => { location.hash = teile.map(t => encodeURIComponent(t ?? '')).join('/'); };
 function zeigen() {
+  if (!ich) return anmeldeSeite();
   const [art, id, e, r, i, anteil, sel] = ort();
   const b = alle.find(x => x.id === id);
   zeichnen = null;
@@ -69,11 +150,13 @@ function startSeite() {
       <span class="hinweis" style="flex:0">${b.etagen.reduce((n, e) => n + e.raeume.length, 0)}&nbsp;Räume</span></li>`).join('')
       || '<li><span class="hinweis">Noch keine Baustelle angelegt.</span></li>'}</ul>
     <div class="reihe"><label class="knopf">Aufmaß-Datei öffnen<input type="file" id="datei" accept=".json,application/json" hidden></label></div>
-    <p class="hinweis">Alle Daten bleiben auf diesem Gerät. Zum PC kommen sie nur über „Teilen / Exportieren“ in der Baustelle.</p>`;
+    <p class="hinweis">Alle Daten bleiben auf diesem Gerät. Zum PC kommen sie nur über „Teilen / Exportieren“ in der Baustelle.</p>
+    <div class="reihe"><span class="hinweis zwei">Angemeldet: ${esc(ich.zugang.konto)}</span><button id="abmelden">Abmelden</button></div>`;
+  $('#abmelden').onclick = abmelden;
   $('#neu').onclick = async () => {
     const n = frage('Name der Baustelle (z. B. Kunde, Straße):');
     if (!n) return;
-    const b = { id: crypto.randomUUID(), baustelle: n, etagen: [{ name: 'EG', raeume: [] }] };
+    const b = { id: crypto.randomUUID(), baustelle: n, etagen: [{ name: 'EG', raeume: [] }], konto: ich.zugang.konto, bereich: ich.zugang.bereich };
     alle.push(b);
     await speichern(b);
     geh('b', b.id);
@@ -87,7 +170,12 @@ async function einlesen(datei) {
   try { d = JSON.parse(await datei.text()); } catch { return alert('Die Datei ist keine Aufmaß-Datei (kein JSON).'); }
   const fehler = G.pruefeDatei(d);
   if (fehler) return alert('Datei kann nicht gelesen werden: ' + fehler);
-  const b = G.einlesen(d, crypto.randomUUID());
+  const u = d.unterschrift;
+  if (u && (u.konto !== ich.zugang.konto || u.bereich !== ich.zugang.bereich))
+    return alert(`Diese Datei hat „${u.konto}“ aufgemessen. Sie kann nur in dessen Konto geöffnet werden.`);
+  const b = Object.assign(G.einlesen(d, crypto.randomUUID()), { konto: ich.zugang.konto, bereich: ich.zugang.bereich });
+  const fremd = await tx('readonly', s => s.get(b.id));
+  if (fremd && !gehoertMir(fremd)) return alert('Diese Baustelle gehört zu einem anderen Konto auf diesem Handy.');
   const alt = alle.find(x => x.id === b.id);
   if (alt) {
     // Abgleich: dieselbe Baustelle kommt vom PC oder einem anderen Gerät zurück
@@ -190,7 +278,8 @@ function baustelleSeite(b) {
 async function teilen(b) {
   b.etagen.forEach(e => e.raeume.forEach(r => G.lueckeSchliessen(r, tol(b)))); // Stand der Toleranz übernehmen
   const name = (b.baustelle.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'aufmass') + '.aufmass.json';
-  const datei = new File([JSON.stringify(G.exportieren(b), null, 1)], name, { type: 'application/json' });
+  const d = await K.unterschreiben(G.exportieren(b), ich.zugang, ich.schluessel); // nur mit Unterschrift nimmt Nullura sie an
+  const datei = new File([JSON.stringify(d, null, 1)], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [datei] })) {
     try { return await navigator.share({ files: [datei], title: name }); } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -1225,5 +1314,6 @@ function ansichtNeu(w, raum) {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 navigator.storage?.persist?.(); // Android soll die Daten nicht bei Platzmangel löschen
 db = await dbAuf();
-alle = await tx('readonly', s => s.getAll());
+const offen = (await zugaenge()).find(z => z.sitzung?.bis > Date.now() && !K.abgelaufen(z));
+if (offen) { const { sitzung, ...zugang } = offen; ich = { zugang, schluessel: sitzung.schluessel }; await laden(); }
 zeigen();

@@ -1,0 +1,11 @@
+{
+ "format": "nullura-zugang",
+ "version": 1,
+ "konto": "Test Monteur",
+ "bereich": "haupt",
+ "geraet": "00112233445566778899aabbccddeeff",
+ "salz": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+ "runden": 100000,
+ "verpackt": "1d249b7b5594671c4236526220f3a76e8488a97bcb4b1d3cf198ad6a636035ce",
+ "pruefung": "3b116b1960c8414cd977dfba2ba5a835"
+}

@@ -352,3 +352,22 @@ test('Hausgrundriss: Lage wie am PC (linke untere Ecke), ohne Lage der Reihe nac
   assert.deepEqual(d.etagen[0].raeume[0].lage, [10, 20]);
   assert.equal(d.etagen[0].raeume[0].drehung, 90);
 });
+
+test('Nullura-Konto: Zugang entpacken, falsches Passwort, Unterschrift wie Testdaten (PC prüft dieselben Dateien)', async () => {
+  const K = await import('./konto.js');
+  const z = JSON.parse(readFileSync(new URL('./testdaten/zugang_test.json', import.meta.url), 'utf8'));
+  assert.equal(K.pruefeZugang(z), null);
+  assert.equal(await K.entpacken(z, 'falsch'), null);
+  const roh = await K.entpacken(z, 'Prüf-Passwort1'); // ü zerlegt eingegeben: NFC macht es gleich
+  assert.ok(roh);
+  const soll = JSON.parse(readFileSync(new URL('./testdaten/unterschrieben_test.aufmass.json', import.meta.url), 'utf8'));
+  const d = JSON.parse(readFileSync(new URL('./beispiel.aufmass.json', import.meta.url), 'utf8'));
+  const u = await K.unterschreiben(d, z, await K.signierSchluessel(roh));
+  assert.deepEqual(u.unterschrift, soll.unterschrift);
+  // geändertes Maß → andere Unterschrift; eingelesene Datei verliert die alte Unterschrift
+  d.etagen[0].raeume[0].waende[0].laenge += 0.001;
+  assert.notEqual((await K.unterschreiben(d, z, await K.signierSchluessel(roh))).unterschrift.sig, soll.unterschrift.sig);
+  assert.equal(einlesen(soll, 'x').unterschrift, undefined);
+  assert.equal(K.kanon({ b: [1, 2.5, 'ä'], a: null }), '{"a":null,"b":[1,2.5,"ä"]}');
+  assert.ok(K.abgelaufen({ bis: '2000-01-01' }) && !K.abgelaufen({}));
+});

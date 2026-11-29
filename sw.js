@@ -1,6 +1,6 @@
 // Offline-Betrieb: alle App-Dateien liegen im Gerät. Bei einer neuen Version STAND erhöhen.
-const STAND = 'aufmass-11';
-const DATEIEN = ['./', 'index.html', 'style.css', 'app.js', 'geo.js', 'laser.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const STAND = 'aufmass-12';
+const DATEIEN = ['./', 'index.html', 'style.css', 'app.js', 'geo.js', 'laser.js', 'konto.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(STAND).then(c => c.addAll(DATEIEN)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

@@ -421,7 +421,7 @@ export function zahl(text, einheit = 'm') {
 // Felder, die die App selbst kennt; alles andere aus einer PC-Datei wird unverändert durchgereicht, damit beim Hin
 // und Her nichts verloren geht (z. B. Türanschlag, Fensterbrett, Leitungen).
 const BEKANNT = {
-  baustelle: ['id', 'baustelle', 'etagen', 'geaendert', 'format', 'version', 'erstellt'],
+  baustelle: ['id', 'baustelle', 'etagen', 'geaendert', 'format', 'version', 'erstellt', 'unterschrift'],
   etage: ['name', 'raeume'],
   raum: ['name', 'hoehe', 'waende', 'notiz', 'koerper', 'drehung'],
   wand: ['laenge', 'winkel', 'mitrechnen', 'oeffnungen', 'anschluesse', 'skizze', 'skizzeWinkel', 'gemessen', 'korrektur'],
