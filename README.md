@@ -46,7 +46,7 @@ Raumart aus derselben Liste gewählt. Regeln: `geo.js` (`kuerzel`, `wandNummern`
   `leitung` = oben | unten | links | rechts (Pfeil in der Ansicht). **PC liest bisher nur oben/unten und kein `fach`.**
 
 ## Anmeldung mit dem Nullura-Konto (29.11.2026, Pauls Wunsch)
-- Die App startet mit „Anmelden“. Ein Handy wird einmal am PC verbunden: Nullura → „Handy verbinden (Aufmaß-App)…“
+- Die App startet mit „Anmelden“. Ein Handy wird einmal am PC verbunden: Nullura → Grundriss-Editor → Menü „Handy-Aufmaß“ → „Handy verbinden“
   schreibt eine Zugangsdatei (`format: nullura-zugang`), die man in der App öffnet. Danach Anmeldung mit Name und Passwort
   wie am PC; sie hält 12 Stunden. Mehrere Konten auf einem Handy gehen, jedes sieht nur seine Baustellen.
 - Jeder Export trägt `unterschrift` {konto, bereich, geraet, sig}. Nullura nimmt nur Dateien an, deren Unterschrift zu einem
@@ -54,4 +54,4 @@ Raumart aus derselben Liste gewählt. Regeln: `geo.js` (`kuerzel`, `wandNummern`
 - Verfahren (nur Standardmittel, am PC Python `hashlib`/`hmac`): siehe Kopf von `konto.js`.
   Testdateien für die Gegenprobe am PC: `testdaten/zugang_test.json` (Passwort `Prüf-Passwort1`, Geräteschlüssel
   `0f0e…1000` wie in tests.mjs) und `testdaten/unterschrieben_test.aufmass.json`.
-- Passwort am PC geändert: Das Handy kennt weiter das alte Passwort, bis es neu verbunden wird.
+- Passwort am PC geändert: Der PC sperrt dann alle Handys des Kontos, sie müssen neu verbunden werden.

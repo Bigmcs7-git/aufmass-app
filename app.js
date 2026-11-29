@@ -99,7 +99,7 @@ async function anmeldeSeite() {
     <div class="reihe"><label class="knopf">Weiteres Konto verbinden…<input type="file" id="zdatei" accept=".json,application/json" hidden></label>
       <button class="ent" id="zweg">✕ Konto vom Handy entfernen</button></div>` : `
     <p>Dieses Handy ist noch mit keinem Nullura-Konto verbunden.</p>
-    <p class="hinweis">Am PC in Nullura anmelden → „Handy verbinden (Aufmaß-App)…“. Die Zugangsdatei, die dabei entsteht,
+    <p class="hinweis">Am PC in Nullura: Grundriss-Editor → Menü „Handy-Aufmaß“ → „Handy verbinden“. Die Zugangsdatei, die dabei entsteht,
       aufs Handy schicken (z. B. per Drive oder USB) und hier öffnen. Danach mit dem Passwort vom PC anmelden.
       Die Aufmaß-App muss für das Konto in der Benutzerverwaltung freigegeben sein.</p>
     <div class="reihe"><label class="knopf breit">Zugangsdatei öffnen…<input type="file" id="zdatei" accept=".json,application/json" hidden></label></div>`;
