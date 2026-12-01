@@ -8,7 +8,7 @@ Das Dateiformat steht in `..\ARBEITSPLAN_Grundriss.md`, Abschnitt 3 (Version 1).
 - `geo.js`: Rechnen ohne Bildschirm (Umriss, Lücke, Winkel, Export, Prüfung beim Einlesen)
 - `laser.js`: Bluetooth-Laser: Bosch GLM „C“ (Pauls GLM 150-27 C) und Leica DISTO, beide am Gerät noch ungeprüft.
 - `sw.js`, `manifest.webmanifest`, `icon-*.png`: Installation und Offline-Betrieb.
-  **Bei jeder neuen Version `STAND` in `sw.js` erhöhen**, sonst behalten die Handys die alte Fassung.
+  **Bei jeder neuen Version `VERSION` in `sw.js` und `app.js` erhöhen (Regeln und Protokoll: `UPDATES.md`)**, sonst behalten die Handys die alte Fassung.
 - `beispiel.aufmass.json`: Beispieldatei (4 Räume: Rechteck, L-Form, 45°-Ecke)
 - `bilder\`: Bildschirmfotos in Handygröße
 
@@ -21,7 +21,7 @@ Am PC ansehen: `python -m http.server 8765` in diesem Ordner, dann `http://local
 
 ## Aufs Handy
 Online: **https://bigmcs7-git.github.io/aufmass-app/** (GitHub Pages aus Zweig `main`, Repo Bigmcs7-git/aufmass-app, öffentlich).
-Neue Version: committen, `git push`, vorher `STAND` in `sw.js` erhöhen. Die App braucht `https` (Offline, Bluetooth). Nur Code,
+Neue Version: committen, `git push`, vorher `VERSION` erhöhen und `UPDATES.md` ergänzen. Die App braucht `https` (Offline, Bluetooth). Nur Code,
 ohne Kundendaten. Die Daten bleiben im Handy (IndexedDB) und gehen nur über „Teilen / Exportieren“ weiter.
 
 ## Design

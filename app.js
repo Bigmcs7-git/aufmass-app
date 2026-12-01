@@ -141,6 +141,8 @@ const kopf = (titel, zurueck = true) => { $('#titel').textContent = titel; $('#z
 const frage = (text, vorgabe = '') => { const t = prompt(text, vorgabe); return t == null ? null : t.trim() || null; };
 
 // ---------- Start: Baustellen ----------
+const VERSION = '1.0.0'; // gleich wie in sw.js, Regeln: UPDATES.md
+
 function startSeite() {
   kopf('Aufmaß', false);
   alle.sort((a, b) => (b.geaendert || 0) - (a.geaendert || 0));
@@ -151,7 +153,8 @@ function startSeite() {
       || '<li><span class="hinweis">Noch keine Baustelle angelegt.</span></li>'}</ul>
     <div class="reihe"><label class="knopf">Aufmaß-Datei öffnen<input type="file" id="datei" accept=".json,application/json" hidden></label></div>
     <p class="hinweis">Alle Daten bleiben auf diesem Gerät. Zum PC kommen sie nur über „Teilen / Exportieren“ in der Baustelle.</p>
-    <div class="reihe"><span class="hinweis zwei">Angemeldet: ${esc(ich.zugang.konto)}</span><button id="abmelden">Abmelden</button></div>`;
+    <div class="reihe"><span class="hinweis zwei">Angemeldet: ${esc(ich.zugang.konto)}</span><button id="abmelden">Abmelden</button></div>
+    <p class="hinweis">Aufmaß-App Version ${VERSION}</p>`;
   $('#abmelden').onclick = abmelden;
   $('#neu').onclick = async () => {
     const n = frage('Name der Baustelle (z. B. Kunde, Straße):');

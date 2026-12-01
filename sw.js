@@ -1,5 +1,6 @@
-// Offline-Betrieb: alle App-Dateien liegen im Gerät. Bei einer neuen Version STAND erhöhen.
-const STAND = 'aufmass-12';
+// Offline-Betrieb: alle App-Dateien liegen im Gerät. Bei einer neuen Version VERSION erhöhen (gleich wie in app.js, Regeln: UPDATES.md).
+const VERSION = '1.0.0';
+const STAND = 'aufmass-' + VERSION;
 const DATEIEN = ['./', 'index.html', 'style.css', 'app.js', 'geo.js', 'laser.js', 'konto.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(STAND).then(c => c.addAll(DATEIEN)).then(() => self.skipWaiting())));

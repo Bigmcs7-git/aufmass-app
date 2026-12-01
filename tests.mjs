@@ -7,6 +7,11 @@ import { punkte, pruefen, ausPunkten, wandLoeschen, eckeEinfuegen, zahl, exporti
 const w = (laenge, winkel = 90, mehr = {}) => ({ laenge, winkel, mitrechnen: true, oeffnungen: [], ...mehr });
 const nah = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 
+test('Version in app.js und sw.js gleich', () => {
+  const v = f => readFileSync(new URL(f, import.meta.url), 'utf8').match(/const VERSION = '([\d.]+)'/)[1];
+  assert.equal(v('./app.js'), v('./sw.js'));
+});
+
 test('Rechteck 4 × 3 schließt, Fläche 12', () => {
   const r = pruefen([w(4), w(3), w(4), w(3)]);
   assert.ok(r.zu); nah(r.flaeche, 12);
